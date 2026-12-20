@@ -83,7 +83,10 @@ class PreviewThemeRulesTest {
         )
     }
 
-    /** Project annotation classes that carry a preview annotation (multipreviews such as `@StarterPreview`), by fully qualified name. */
+    /**
+     * Project annotation classes that carry a preview annotation (multipreviews such as `@StarterPreview`),
+     * by fully qualified name.
+     */
     private fun projectMultiPreviews(): Set<String> {
         val annotationClasses = allProductionFiles().flatMap { it.classes(includeNested = true) }.filter { it.hasAnnotationModifier }
         val found = mutableSetOf<String>()

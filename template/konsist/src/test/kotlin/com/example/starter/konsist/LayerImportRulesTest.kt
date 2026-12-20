@@ -44,7 +44,8 @@ class LayerImportRulesTest {
                 isInPackage(it.packagee?.name.orEmpty(), "com.example.starter.core.ui")
             }
         assertTrue(files.isNotEmpty(), "no core:ui sources found, scope is wrong")
-        val forbidden = listOf("com.example.starter.core.designsystem", "androidx.compose.material3")
+        val forbidden =
+            listOf("com.example.starter.core.designsystem", "androidx.compose.material3")
         val violations =
             files.flatMap { file ->
                 file.imports

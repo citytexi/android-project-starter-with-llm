@@ -51,6 +51,7 @@ internal fun StarterPressableSurface(
     require(selected == null || (!loading && onClickLabel == null)) { "selection surfaces have no loading state or click label" }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val loadingDescription = stringResource(R.string.designsystem_loading)
+    val focusRingColor = StarterTheme.colors.stroke.focusRing
     val scaleSelf = scaleScope == PressScaleScope.SELF
     val surface =
         when {
@@ -95,14 +96,12 @@ internal fun StarterPressableSurface(
     val surfaceModifier =
         modifier
             .then(surface)
-            .then(FocusRingNode.Element(source, StarterTheme.colors.stroke.focusRing, StarterTheme.dimension.x0Half, shape))
+            .then(FocusRingNode.Element(source, focusRingColor, StarterTheme.dimension.x0Half, shape))
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .then(if (pressedBorder != null) pressedBorderModifier(pressedBorder, source, enabled, shape) else Modifier)
             .semantics { if (loading) stateDescription = loadingDescription }
     if (scaleSelf) {
-        Box(modifier = surfaceModifier, contentAlignment = Alignment.Center) {
-            content()
-        }
+        Box(modifier = surfaceModifier, contentAlignment = Alignment.Center) { content() }
     } else {
         ContentScaledBox(surfaceModifier, source, enabled, loading, content)
     }
