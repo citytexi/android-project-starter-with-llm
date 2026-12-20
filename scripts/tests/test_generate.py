@@ -677,6 +677,64 @@ class TemplateFilesTest(unittest.TestCase):
         self.assertIn('<string name="app_name" formatted="false">', text)
 
 
+class RealNavVariantTest(unittest.TestCase):
+    """Generates the real template once per navigation variant and checks which variant files land."""
+
+    NAVS = ("nav2", "nav3")
+    PREVIEW_NAV = "app-preview/src/main/kotlin/io/github/club/devsample/preview/navigation"
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.out = {}
+        for nav in cls.NAVS:
+            prd = make_prd(navigation=nav, output_dir=Path(cls._tmp.name) / nav)
+            cls.out[nav] = generate.generate(prd, REPO, False, git=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    @staticmethod
+    def generated_paths(root: Path) -> set[str]:
+        """Paths of root's files as make_prd() renames them in the output."""
+        paths = set()
+        for p in generate._iter_files(root, skip=True):
+            rel = p.relative_to(root).as_posix().replace("com/example/starter", "io/github/club/devsample")
+            paths.add("/".join(re.sub(r"\bStarter", "Devsample", part) for part in rel.split("/")))
+        return paths
+
+    def test_each_variant_brings_its_own_files_and_none_of_the_other(self):
+        template = self.generated_paths(REPO / "template")
+        variant = {nav: self.generated_paths(REPO / "variants/navigation" / nav) for nav in self.NAVS}
+        for nav in self.NAVS:
+            other = next(n for n in self.NAVS if n != nav)
+            with self.subTest(nav=nav):
+                out = self.out[nav]
+                self.assertEqual(sorted(p for p in variant[nav] if not (out / p).is_file()), [])
+                only_other = variant[other] - variant[nav] - template
+                self.assertTrue(only_other)
+                self.assertEqual(sorted(p for p in only_other if (out / p).exists()), [])
+
+    def test_app_preview_navigation_package_has_exactly_the_variant_host(self):
+        want = {
+            "nav2": ["PreviewDetailRoute.kt", "PreviewHomeRoute.kt", "PreviewNavHost.kt"],
+            "nav3": ["PreviewDetailKey.kt", "PreviewHomeKey.kt", "PreviewNavHost.kt"],
+        }
+        for nav in self.NAVS:
+            with self.subTest(nav=nav):
+                files = sorted(p.name for p in (self.out[nav] / self.PREVIEW_NAV).iterdir())
+                self.assertEqual(files, want[nav])
+
+    def test_nav2_output_never_imports_navigation3(self):
+        hits = [
+            p.relative_to(self.out["nav2"]).as_posix()
+            for p in generate._iter_files(self.out["nav2"], skip=True)
+            if p.suffix in (".kt", ".kts") and "androidx.navigation3" in p.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(hits, [])
+
+
 class CliTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
