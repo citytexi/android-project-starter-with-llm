@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.starter.core.designsystem.theme.StarterTheme
 
-/** Padded, evenly spaced column shared by the foundation screens. */
+/** Padded, evenly spaced column shared by the catalog screens (foundation and component). */
 @Composable
 internal fun PreviewBody(content: @Composable () -> Unit) {
     Column(
