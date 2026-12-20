@@ -103,7 +103,11 @@ private fun SpacingBar(
                 .height(StarterTheme.dimension.x3)
                 .background(StarterTheme.colors.bg.brandSolid),
         )
-        Text("$name ${size.value}dp", style = StarterTheme.typography.t2Regular, color = StarterTheme.colors.fg.neutral)
+        Text(
+            "$name ${size.value}dp",
+            style = StarterTheme.typography.t2Regular,
+            color = StarterTheme.colors.fg.neutral,
+        )
     }
 }
 

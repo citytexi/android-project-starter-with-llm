@@ -1,6 +1,7 @@
 package com.example.starter.konsist
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import org.junit.Test
 import kotlin.test.assertTrue
 
@@ -25,11 +26,21 @@ class PreviewCoverageRulesTest {
         allProductionFiles()
             .filter { isInPackage(it.packagee?.name.orEmpty(), COMPONENT_PACKAGE) }
             .flatMap { it.functions(includeNested = false, includeLocal = false) }
-            .filter { it.isTopLevel && it.hasAnnotationWithName("Composable") && it.hasPublicOrDefaultModifier }
-            .filterNot { fn -> fn.annotations.any { "Preview" in it.name } }
+            .filter { it.isTopLevel && it.isComposable() && it.hasPublicOrDefaultModifier }
+            .filterNot { it.isPreview() }
             .filter { it.name.first().isUpperCase() && !it.hasReturnValue }
             .map { it.name }
             .distinct()
+
+    /**
+     * Annotation checks by resolved name too, so an aliased import (`import androidx.compose.runtime.Composable as C`,
+     * then `@C`) still counts.
+     */
+    private fun KoFunctionDeclaration.isComposable(): Boolean =
+        annotations.any { it.name == "Composable" || it.fullyQualifiedName == COMPOSABLE }
+
+    private fun KoFunctionDeclaration.isPreview(): Boolean =
+        annotations.any { "Preview" in it.name || "Preview" in it.fullyQualifiedName.orEmpty() }
 
     private fun previewFiles(): List<KoFileDeclaration> =
         allProductionFiles().filter { isInPackage(it.packagee?.name.orEmpty(), PREVIEW_PACKAGE) }
@@ -58,7 +69,7 @@ class PreviewCoverageRulesTest {
             files
                 .filter { isInPackage(it.packagee?.name.orEmpty(), PREVIEW_COMPONENT_PACKAGE) }
                 .flatMap { it.functions(includeNested = false, includeLocal = false) }
-                .filter { it.hasAnnotationWithName("Composable") && it.hasPublicOrDefaultModifier }
+                .filter { it.isComposable() && it.hasPublicOrDefaultModifier }
                 .map { it.name }
                 .toSet()
         val missing = components.filter { "$it$CONTENT_SUFFIX" !in contents }.map { "$it -> $it$CONTENT_SUFFIX" }
@@ -101,6 +112,7 @@ class PreviewCoverageRulesTest {
         const val PREVIEW_COMPONENT_PACKAGE = "$PREVIEW_PACKAGE.component"
         const val CATALOG = "previewCatalog"
         const val CONTENT_SUFFIX = "PreviewContent"
+        const val COMPOSABLE = "androidx.compose.runtime.Composable"
         val ENTRY_START = Regex("""\bPreviewCatalogItem\s*\(""")
         val COMPONENT_CATEGORY = Regex("""\bCOMPONENT\b""")
         val NAMED_TITLE = Regex("""\btitle\s*=\s*"([^"]*)"""")

@@ -202,6 +202,47 @@ class ValidateTest(unittest.TestCase):
                 self.assertIn("Starter", errs[0])
         self.assertEqual(starter_prd.validate(make_prd(package_name="io.club.mystarter")), [])
 
+    def test_validate_class_prefix_length(self):
+        limit = starter_prd.MAX_CLASS_PREFIX_LENGTH
+        self.assertEqual(starter_prd.validate(make_prd(class_prefix="M" * limit)), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(class_prefix="M" * (limit + 1))),
+            [
+                f"classPrefix '{'M' * (limit + 1)}' is too long: use at most {limit} characters "
+                "(template lines must fit ktlint/detekt max_line_length 140)"
+            ],
+        )
+
+    def test_validate_derived_class_prefix_length(self):
+        limit = starter_prd.MAX_CLASS_PREFIX_LENGTH
+        ok = "m" * limit
+        long = "m" * (limit + 1)
+        self.assertEqual(starter_prd.validate(make_prd(package_name=f"io.club.{ok}")), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=f"io.club.{long}")),
+            [
+                f"packageName last segment '{long}' gives class prefix '{long.capitalize()}', "
+                f"which is longer than {limit} characters: shorten it or set a shorter classPrefix"
+            ],
+        )
+        # A short classPrefix lifts the derived-prefix limit.
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=f"io.club.{long}", class_prefix="Moim")), []
+        )
+
+    def test_validate_package_name_length(self):
+        limit = starter_prd.MAX_PACKAGE_NAME_LENGTH
+        ok = "io.club." + "a" * (limit - len("io.club."))
+        long = ok + "b"
+        self.assertEqual(starter_prd.validate(make_prd(package_name=ok, class_prefix="Moim")), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=long, class_prefix="Moim")),
+            [
+                f"packageName '{long}' is too long: use at most {limit} characters "
+                "(template lines must fit ktlint/detekt max_line_length 140)"
+            ],
+        )
+
     def test_validate_rejects_platform_first_segment(self):
         for first in ("java", "javax", "kotlin", "android", "androidx"):
             with self.subTest(first=first):
@@ -661,6 +702,28 @@ class GenerateTest(unittest.TestCase):
 
 
 class TemplateFilesTest(unittest.TestCase):
+    def test_kotlin_lines_fit_max_line_length_with_longest_allowed_names(self):
+        # ktlint and detekt in generated projects cap lines at 140, comments and KDoc included;
+        # package and import lines are exempt. starter_prd caps the class prefix and package name
+        # so that every template line still fits after the generator renames them.
+        max_length = 140
+        package = "p" * starter_prd.MAX_PACKAGE_NAME_LENGTH
+        prefix = "P" * starter_prd.MAX_CLASS_PREFIX_LENGTH
+        too_long = []
+        for root in (REPO / "template", REPO / "variants"):
+            for path in generate._iter_files(root, skip=True):
+                if path.suffix not in (".kt", ".kts"):
+                    continue
+                for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if line.lstrip().startswith(("package ", "import ")):
+                        continue
+                    new = line.replace(generate.OLD_PACKAGE, package)
+                    new = new.replace("com/example/starter", package)
+                    new = generate._PREFIX_RE.sub(prefix, new)
+                    if len(new) > max_length:
+                        too_long.append(f"{path.relative_to(REPO).as_posix()}:{n} ({len(new)})")
+        self.assertEqual(too_long, [])
+
     def test_files_not_rewritten_contain_no_tokens(self):
         # generate.py rewrites only TEXT_EXTENSIONS; anything else must be token-free.
         token = re.compile(rb"com\.example\.starter|com/example/starter|\bStarter")

@@ -16,6 +16,10 @@ MIN_SDK_RANGE = (23, 36)
 # The generator swaps the `Starter` class prefix, so a new prefix that starts with it
 # would look like a leftover template token.
 TEMPLATE_PREFIX = "Starter"
+# Template lines are wrapped so that a class prefix and a package name up to these lengths keep
+# every generated Kotlin line within ktlint/detekt max_line_length 140 (test_generate checks it).
+MAX_CLASS_PREFIX_LENGTH = 20
+MAX_PACKAGE_NAME_LENGTH = 60
 PLATFORM_ROOTS = frozenset({"java", "javax", "kotlin", "android", "androidx"})
 _BASE_URL_FORBIDDEN = re.compile(r"""[\s"'\\@?#]""")
 KEYS = (
@@ -146,12 +150,23 @@ def _package_errors(name: str, check_prefix: bool = True) -> list[str]:
             f"packageName must not start with '{segments[0]}' "
             f"(reserved: {', '.join(sorted(PLATFORM_ROOTS))})"
         )
+    if len(name) > MAX_PACKAGE_NAME_LENGTH:
+        errors.append(
+            f"packageName '{name}' is too long: use at most {MAX_PACKAGE_NAME_LENGTH} characters "
+            "(template lines must fit ktlint/detekt max_line_length 140)"
+        )
     prefix = class_prefix(name)
     if check_prefix and prefix.startswith(TEMPLATE_PREFIX):
         errors.append(
             f"packageName last segment '{segments[-1]}' gives class prefix '{prefix}', "
             f"which must not start with '{TEMPLATE_PREFIX}' (template token): "
             "change packageName or set classPrefix"
+        )
+    if check_prefix and len(prefix) > MAX_CLASS_PREFIX_LENGTH:
+        errors.append(
+            f"packageName last segment '{segments[-1]}' gives class prefix '{prefix}', "
+            f"which is longer than {MAX_CLASS_PREFIX_LENGTH} characters: "
+            "shorten it or set a shorter classPrefix"
         )
     return errors
 
@@ -164,6 +179,11 @@ def _class_prefix_errors(prefix: str) -> list[str]:
         ]
     if prefix.startswith(TEMPLATE_PREFIX):
         return [f"classPrefix '{prefix}' must not start with '{TEMPLATE_PREFIX}' (template token)"]
+    if len(prefix) > MAX_CLASS_PREFIX_LENGTH:
+        return [
+            f"classPrefix '{prefix}' is too long: use at most {MAX_CLASS_PREFIX_LENGTH} characters "
+            "(template lines must fit ktlint/detekt max_line_length 140)"
+        ]
     return []
 
 
