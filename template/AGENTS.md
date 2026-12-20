@@ -279,6 +279,8 @@ interface SecureStore {
 디자인 시스템을 기기에서 보는 debug 전용 앱이다. `./gradlew :app-preview:installDebug`로 설치한다. release variant는 꺼져 있어 출시되지 않는다.
 
 - 화면 아래 컨트롤 바에서 테마(라이트·다크·시스템)와 글자 크기(1×·1.3×·2×)를 고른다. 모든 화면에 함께 적용된다.
-- 화면을 추가할 때는 `catalog/PreviewCatalog.kt`의 `previewCatalog`에 `PreviewCatalogItem(분류, 제목) { onBack -> 화면 }` 한 줄을 넣는다. 제목으로 화면을 찾으므로 제목은 겹치면 안 된다(`PreviewCatalogTest`).
+- 화면을 추가할 때는 `catalog/PreviewCatalog.kt`의 `previewCatalog`에 `PreviewCatalogItem(분류, 제목) { onBack -> PreviewScaffold(제목, onBack) { 내용 } }` 항목을 넣는다. `scaffold/PreviewScaffold`가 뒤로 버튼, 제목, 세로 스크롤을 그린다. 제목으로 화면을 찾으므로 제목은 겹치면 안 된다(`PreviewCatalogTest`).
+- Foundation 분류에는 Color(bg·fg·stroke 색 토큰), Typography(글자 스타일), Shape(간격·모서리·그림자), Material(Material 3 기본 컴포넌트가 앱 토큰으로 그려지는지) 화면이 있다(`foundation/`). 토큰을 추가하거나 지우면 이 화면의 목록도 고친다.
+- `FoundationCatalogScreenshotTest`: foundation 화면을 라이트·다크로 전체 길이 캡처한다(Typography는 2× 글자 크기도). 기준 이미지는 커밋하지 않고 ui-diff workflow가 PR에서 비교한다.
 - 화면 전환은 `navigation/PreviewNavHost.kt` 하나에만 있고 nav 변형마다 다르다(nav2 `NavHost`, nav3 `NavDisplay`). 화면을 추가해도 이 파일은 고치지 않는다.
-- `PreviewAppTest`: 테마와 글자 크기가 홈과 열린 화면에 적용되는지, 화면 열기와 돌아가기, 뒤로 연타 시 앱이 닫히지 않는지, 홈에서 뒤로 가면 앱이 닫히는지 확인한다. 두 nav 변형에서 같은 테스트가 돈다.
+- `PreviewAppTest`: 카탈로그의 모든 화면이 열리고 뒤로 버튼으로 홈에 돌아오는지, 테마와 글자 크기가 홈과 열린 화면에 적용되는지, 화면 열기와 돌아가기, 뒤로 연타 시 앱이 닫히지 않는지, 홈에서 뒤로 가면 앱이 닫히는지 확인한다. 두 nav 변형에서 같은 테스트가 돈다.

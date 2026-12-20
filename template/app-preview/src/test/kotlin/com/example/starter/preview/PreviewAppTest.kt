@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import com.example.starter.core.designsystem.theme.StarterTheme
 import com.example.starter.preview.catalog.PreviewCatalogItem
 import com.example.starter.preview.catalog.PreviewCategory
+import com.example.starter.preview.catalog.previewCatalog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,6 +69,17 @@ class PreviewAppTest {
     fun `an empty catalog says so on the home`() {
         composeRule.setContent { PreviewApp(catalog = emptyList()) }
         composeRule.onNodeWithText("등록된 화면이 없습니다").assertExists()
+    }
+
+    @Test
+    fun `every catalog screen opens from the home and its back button returns home`() {
+        composeRule.setContent { PreviewApp() }
+        previewCatalog.forEach { item ->
+            composeRule.onNodeWithText(item.title).performClick()
+            composeRule.onNodeWithText(SCAFFOLD_BACK).performClick()
+            composeRule.onNodeWithText(SCAFFOLD_BACK).assertDoesNotExist()
+            composeRule.onNodeWithText(item.title).assertExists()
+        }
     }
 
     @Test
@@ -163,5 +175,6 @@ class PreviewAppTest {
         const val DETAIL = "Detail"
         const val DETAIL_BODY = "detail body"
         const val BACK = "back"
+        const val SCAFFOLD_BACK = "뒤로"
     }
 }
