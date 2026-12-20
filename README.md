@@ -13,7 +13,7 @@ Windows에서는 `python3` 대신 `python` 또는 `py -3`을 쓰고, 생성물�
 
 ## 사용법
 
-1. `PRD.template.md`를 `PRD.md`로 복사해서 값을 채웁니다. `packageName`은 비워 둬도 됩니다. LLM이 앱 이름으로 후보를 제안하면 고르면 됩니다. 클래스 이름 접두사는 `classPrefix`로 정할 수 있고, 비우면 패키지명 마지막 세그먼트로 만듭니다(충돌할 때만 물어봅니다).
+1. `PRD.template.md`를 `PRD.md`로 복사해서 값을 채웁니다. `packageName`은 비워 둬도 됩니다. LLM이 앱 이름으로 후보를 제안하면 고르면 됩니다. 클래스 이름 접두사는 `classPrefix`로 정할 수 있고, 비우면 패키지명 마지막 세그먼트로 만듭니다(충돌하거나 20자를 넘을 때만 물어봅니다).
 
    ```bash
    cp PRD.template.md PRD.md
@@ -37,9 +37,10 @@ Windows에서는 `python3` 대신 `python` 또는 `py -3`을 쓰고, 생성물�
 - Hilt (DI)
 - Retrofit + OkHttp + kotlinx.serialization (네트워크)
 - Room (로컬 DB), DataStore (설정)
-- 멀티 모듈: `app`, `core:*`, `data`, `domain`, `feature:sample`, `konsist`
+- 멀티 모듈: `app`, `app-preview`, `core:*`, `data`, `domain`, `feature:sample`, `konsist`
 - 테스트와 린트: Konsist, Roborazzi, detekt, ktlint
 - 샘플 화면 `feature:sample`: API 호출, Room 캐시, DataStore 설정을 한 화면에서 보여줍니다.
+- `app-preview`: 디자인 시스템 카탈로그 앱(debug 전용, release 빌드 없음)
 
 정확한 버전은 `template/gradle/libs.versions.toml`에 있습니다.
 
