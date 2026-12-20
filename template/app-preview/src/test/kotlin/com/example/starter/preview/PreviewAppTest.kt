@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -71,7 +72,7 @@ class PreviewAppTest {
     @Test
     fun `an empty catalog says so on the home`() {
         composeRule.setContent { PreviewApp(catalog = emptyList()) }
-        composeRule.onNodeWithText("등록된 화면이 없습니다").assertExists()
+        composeRule.onNodeWithText(EMPTY_HOME).assertExists()
     }
 
     @Test
@@ -150,6 +151,39 @@ class PreviewAppTest {
         assertTrue(composeRule.activity.isFinishing)
     }
 
+    @Test
+    fun `an open screen stays open after its state is saved and restored`() {
+        val restorer = StateRestorationTester(composeRule)
+        restorer.setContent { PreviewApp(catalog = listOf(detail)) }
+        composeRule.onNodeWithText(DETAIL).performClick()
+        composeRule.onNodeWithText(DETAIL_BODY).assertExists()
+
+        // Saves and restores the composition state, as when the process is recreated.
+        restorer.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText(DETAIL_BODY).assertExists()
+
+        composeRule.onNodeWithText(BACK).performClick()
+        composeRule.onNodeWithText(DETAIL_BODY).assertDoesNotExist()
+        composeRule.onNodeWithText(DETAIL).assertExists()
+    }
+
+    @Test
+    fun `a restored screen that left the catalog shows nothing and back still returns home`() {
+        var catalog = listOf(detail)
+        val restorer = StateRestorationTester(composeRule)
+        restorer.setContent { PreviewApp(catalog = catalog) }
+        composeRule.onNodeWithText(DETAIL).performClick()
+
+        catalog = emptyList()
+        restorer.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText(DETAIL_BODY).assertDoesNotExist()
+        composeRule.onNodeWithText(EMPTY_HOME).assertDoesNotExist()
+
+        pressBack()
+        assertFalse(composeRule.activity.isFinishing)
+        composeRule.onNodeWithText(EMPTY_HOME).assertExists()
+    }
+
     private fun pressBack() {
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
@@ -181,5 +215,6 @@ class PreviewAppTest {
         const val DETAIL_BODY = "detail body"
         const val BACK = "back"
         const val SCAFFOLD_BACK = "뒤로"
+        const val EMPTY_HOME = "등록된 화면이 없습니다"
     }
 }
