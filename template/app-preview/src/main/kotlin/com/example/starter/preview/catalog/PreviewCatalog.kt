@@ -1,5 +1,7 @@
 package com.example.starter.preview.catalog
 
+import com.example.starter.preview.component.LoadingContentPreviewContent
+import com.example.starter.preview.component.StarterButtonPreviewContent
 import com.example.starter.preview.foundation.ColorPreviewContent
 import com.example.starter.preview.foundation.MaterialPreviewContent
 import com.example.starter.preview.foundation.ShapePreviewContent
@@ -24,5 +26,11 @@ val previewCatalog: List<PreviewCatalogItem> =
         },
         PreviewCatalogItem(PreviewCategory.FOUNDATION, "Material") { onBack ->
             PreviewScaffold(title = "Material", onBack = onBack) { MaterialPreviewContent() }
+        },
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "StarterButton") { onBack ->
+            PreviewScaffold(title = "StarterButton", onBack = onBack) { StarterButtonPreviewContent() }
+        },
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent") { onBack ->
+            PreviewScaffold(title = "LoadingContent", onBack = onBack) { LoadingContentPreviewContent() }
         },
     )

@@ -11,10 +11,13 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.example.starter.core.designsystem.theme.StarterTheme
 import com.example.starter.preview.catalog.PreviewCatalogItem
 import com.example.starter.preview.catalog.PreviewCategory
@@ -75,6 +78,8 @@ class PreviewAppTest {
     fun `every catalog screen opens from the home and its back button returns home`() {
         composeRule.setContent { PreviewApp() }
         previewCatalog.forEach { item ->
+            // The home is a lazy list: rows past the first screen are not composed until scrolled to.
+            composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(item.title))
             composeRule.onNodeWithText(item.title).performClick()
             composeRule.onNodeWithText(SCAFFOLD_BACK).performClick()
             composeRule.onNodeWithText(SCAFFOLD_BACK).assertDoesNotExist()

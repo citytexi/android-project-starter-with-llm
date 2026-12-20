@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.starter.core.designsystem.theme.StarterTheme
 
-/** Heading that separates the groups inside a foundation screen. */
+/** Heading that separates the groups inside a catalog screen (foundation and component). */
 @Composable
 internal fun PreviewSectionTitle(text: String) {
     Text(

@@ -269,6 +269,7 @@ interface SecureStore {
   - `component.pressable`에는 public 선언을 두지 않는다. 컴포넌트를 이 패키지에 넣어 아래 규칙을 피하지 못하게 하기 위해서다.
   - 탭 처리(`clickable`, `combinedClickable`, `toggleable`, `triStateToggleable`, `selectable`, `indication`, `ripple`, `pointerInput`, `detectTapGestures`, semantics `onClick`)는 `core.designsystem` 안에서 `component.pressable`만 쓴다. 주석과 문자열은 검사하지 않는다.
   - Material 3에서는 `Icon`, `Text`, `CircularProgressIndicator`, `LinearProgressIndicator`, `ProgressIndicatorDefaults`, `HorizontalDivider`, `VerticalDivider`, `LocalContentColor`만 import한다. `Button`, `Surface(onClick)`, `IconButton`, `FilterChip` 같은 부품은 자체 ripple과 눌림 처리를 가져온다.
+- 새 public 컴포넌트는 `:app-preview`에 카탈로그 화면도 추가한다(13장, `PreviewCoverageRulesTest`).
 - 테스트
   - `PressableTest`: 축소 배율, 비활성·로딩·애니메이션 삭제 중 축소 없음, 비활성 클릭 무시, 취소 뒤 복귀, `interactionSource` 교체, 재사용·재부착 뒤 상태, 가장자리 탭 유지, 배경만 바뀜.
   - `StarterPressableSurfaceTest`: 내용 축소, 토글·단일 선택 역할, 테두리, 눌린 테두리, 포커스 테두리, 로딩 상태 설명, `onClickLabel`.
@@ -281,6 +282,12 @@ interface SecureStore {
 - 화면 아래 컨트롤 바에서 테마(라이트·다크·시스템)와 글자 크기(1×·1.3×·2×)를 고른다. 모든 화면에 함께 적용된다.
 - 화면을 추가할 때는 `catalog/PreviewCatalog.kt`의 `previewCatalog`에 `PreviewCatalogItem(분류, 제목) { onBack -> PreviewScaffold(제목, onBack) { 내용 } }` 항목을 넣는다. `scaffold/PreviewScaffold`가 뒤로 버튼, 제목, 세로 스크롤을 그린다. 제목으로 화면을 찾으므로 제목은 겹치면 안 된다(`PreviewCatalogTest`).
 - Foundation 분류에는 Color(bg·fg·stroke 색 토큰), Typography(글자 스타일), Shape(간격·모서리·그림자), Material(Material 3 기본 컴포넌트가 앱 토큰으로 그려지는지) 화면이 있다(`foundation/`). 토큰을 추가하거나 지우면 이 화면의 목록도 고친다.
+- Component 분류에는 디자인 시스템의 public 컴포넌트마다 화면이 하나씩 있다(`component/`: `StarterButton`, `LoadingContent`). 화면 함수 이름은 `<컴포넌트>PreviewContent`(public, 배경 없음, `@StarterPreview` 프리뷰 포함)이고, 카탈로그 제목은 컴포넌트 이름 그대로다.
+- Konsist `PreviewCoverageRulesTest`가 Component 화면을 검사한다. 제목으로 검사하므로 nav2·nav3에서 같다.
+  - 대상: `core.designsystem.component.*`의 public 최상위 `@Composable` 중 이름이 대문자로 시작하고 값을 돌려주지 않는 것. `rememberXxxState()` 같은 값 반환 함수, 프리뷰, `component.pressable`(internal), `theme`의 `StarterTheme`·`StarterPreviewTheme`은 대상이 아니다.
+  - 대상마다 `preview.component`(하위 패키지 포함)에 public `<Name>PreviewContent`가 있어야 한다.
+  - `preview` 패키지 안에 `PreviewCatalogItem(PreviewCategory.COMPONENT, "<Name>")` 항목(이름 붙인 인자도 됨)이 있고, 그 항목의 내용이 `<Name>PreviewContent()`를 불러야 한다. 다른 항목에서 부르면 실패한다. 주석 안의 항목은 세지 않는다.
+  - 컴포넌트를 추가하면 화면 함수와 카탈로그 항목을 함께 추가한다.
 - `FoundationCatalogScreenshotTest`: foundation 화면을 라이트·다크로 전체 길이 캡처한다(Typography는 2× 글자 크기도). 기준 이미지는 커밋하지 않고 ui-diff workflow가 PR에서 비교한다.
 - 화면 전환은 `navigation/PreviewNavHost.kt` 하나에만 있고 nav 변형마다 다르다(nav2 `NavHost`, nav3 `NavDisplay`). 화면을 추가해도 이 파일은 고치지 않는다.
 - `PreviewAppTest`: 카탈로그의 모든 화면이 열리고 뒤로 버튼으로 홈에 돌아오는지, 테마와 글자 크기가 홈과 열린 화면에 적용되는지, 화면 열기와 돌아가기, 뒤로 연타 시 앱이 닫히지 않는지, 홈에서 뒤로 가면 앱이 닫히는지 확인한다. 두 nav 변형에서 같은 테스트가 돈다.
