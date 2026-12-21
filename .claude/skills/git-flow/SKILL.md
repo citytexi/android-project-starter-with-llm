@@ -85,8 +85,14 @@ python3 scripts/verify.py build/dev/nav2
 
 ```bash
 git add <files>
-git commit -m "<type>(<scope>): <English summary>"
+git commit -F - <<'EOF'
+<type>(<scope>): <English summary>
+
+의도: <왜 바꿨는지 한 줄>
+EOF
 ```
+
+`배경:`, `버린 안:`을 넣는 때와 작성 규칙은 `Message format`을 따른다.
 
 ### 4. Push and PR (when asked)
 
@@ -95,7 +101,7 @@ git push -u origin <type>/<slug>
 gh pr create --base develop --title "<type>(<scope>): <English summary>" --body-file <pr.md>
 ```
 
-- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`와 `변경 범위`를 채우고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
+- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`(PR 전체의 `의도:`, `배경:`, `버린 안:`)와 `변경 범위`를 채우고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
 - 리뷰에서 고치지 않고 넘긴 지적이 있으면 `Notes for Reviewer`에 "고치지 않은 지적" 목록으로 적는다. `merge-pr`이 이 목록을 이슈로 옮긴다.
 
 ## Release
@@ -172,7 +178,12 @@ gh release view <tag> --json tagName,targetCommitish,url
 git fetch origin
 git switch -c hotfix/<tag> origin/main
 # 수정, 회귀 테스트(scripts/tests), nav2·nav3 verify
-git commit -m "fix(<scope>): <English summary>"
+git commit -F - <<'EOF'
+fix(<scope>): <English summary>
+
+의도: <왜 고쳤는지 한 줄>
+배경: <계기가 된 버그나 이슈>
+EOF
 git push -u origin hotfix/<tag>
 gh pr create --base main --title "hotfix: <tag> <무엇을 고쳤는지>" --body-file <pr.md>
 ```
@@ -211,8 +222,49 @@ gh pr create --base develop --title "chore: back-merge <tag> into develop" \
 
 ## Message format
 
-- 커밋: `<type>(<scope>): <English summary>`. scope는 `template`, `scripts`, `ci`, `docs`처럼 바꾼 영역이다. 이슈·PR 본문: 한국어.
+- 커밋 제목: `<type>(<scope>): <English summary>`. scope는 `template`, `scripts`, `ci`, `docs`처럼 바꾼 영역이다. 이슈·PR 본문: 한국어.
 - PR 제목: 작업은 커밋과 같은 형식, release는 `release: <tag>`, hotfix는 `hotfix: <tag> <내용>`, 백머지는 `chore: back-merge <tag> into <대상>`.
+
+### Commit body
+
+커밋 본문에는 바꾼 이유를 남긴다. 무엇을 바꿨는지는 diff에 있지만, 이유와 버린 방법은 적지 않으면 사라진다.
+
+```
+<type>(<scope>): <English summary>
+
+의도: <왜 바꿨는지 한 줄>
+배경: <선택. 계기가 된 버그, 리뷰, 측정 결과>
+버린 안: <선택. 검토했지만 쓰지 않은 방법과 그 이유>
+```
+
+- `의도:`는 필수다. 제목을 다시 쓰거나 방법을 설명하지 않고, 바꾼 이유를 쓴다.
+- `배경:`과 `버린 안:`은 쓸 내용이 있을 때만 넣는다. 없으면 줄을 뺀다.
+- 키는 고정 문자열이고 줄 머리에서 시작한다. 목록 기호나 굵은 글씨를 붙이지 않는다. 그래야 `git log --grep '^버린 안:'`으로 찾을 수 있다.
+- 키 하나는 줄바꿈 없이 한 줄로 쓴다. `merge-pr`이 PR 본문에서 이 줄을 뽑아 squash 커밋에 넣는다.
+- 내용은 한국어로 쓴다. 코드 이름과 오류 메시지는 원문 그대로 둔다.
+- 대화, 이슈, 코드에서 확인하지 못한 의도는 지어내지 않고 사용자에게 묻는다.
+- 덧붙일 설명, `Refs #N`, `Co-Authored-By` 줄은 세 키 뒤에 빈 줄을 두고 쓴다.
+- 예외: git이나 GitHub가 만드는 merge commit(release, hotfix, 백머지)은 `의도:`를 생략할 수 있다. `git revert` 커밋은 예외가 아니다. `의도:`에 되돌리는 이유를 쓴다.
+
+좋은 예:
+
+```
+fix(template): cap class prefix and package length
+
+의도: 긴 이름으로 생성한 프로젝트가 처음부터 ktlint/detekt 검사에 걸리지 않게 한다
+배경: 클래스 접두사가 11자를 넘으면 생성물의 줄이 max_line_length 140을 넘었다
+```
+
+나쁜 예:
+
+```
+fix(template): cap class prefix and package length
+
+의도: 클래스 접두사와 패키지명 길이를 제한한다
+배경: 없음
+```
+
+`의도:`가 제목을 다시 썼을 뿐 이유가 없다. 쓸 내용이 없는 `배경:`은 줄을 빼야 한다.
 
 ## Common mistakes
 
@@ -225,4 +277,5 @@ gh pr create --base develop --title "chore: back-merge <tag> into develop" \
 | 태그를 손으로 만듦 | `release.yml` 순번과 겹쳐 workflow 실패 | workflow가 만든 태그를 확인만 한다 |
 | 백머지를 건너뜀 | `develop`에 핫픽스와 릴리스 머지 커밋이 빠짐 | release·hotfix마다 백머지 |
 | `main`을 head로 백머지 PR | 자동 삭제가 `main`을 지우려 함 | `chore/back-merge-*` 브랜치 |
+| `의도:`에 제목을 다시 씀 | 이력만 보고 바꾼 이유를 알 수 없음 | 바꾼 이유를 쓴다. 모르면 사용자에게 묻는다 |
 | 한쪽 변형만 verify | 다른 변형이 `main` PR CI에서 깨짐 | nav2·nav3 양쪽 `verify: ok` |
