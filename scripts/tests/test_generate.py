@@ -124,6 +124,14 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(starter_prd.effective_prefix(prd), "Moim")
         self.assertEqual(starter_prd.effective_prefix(make_prd()), "Devsample")
 
+    def test_parse_app_description_is_optional(self):
+        prd = starter_prd.parse_prd("```properties\nappDescription = 모임을 관리하는 앱\n```", Path("/t/a"))
+        self.assertEqual(prd.app_description, "모임을 관리하는 앱")
+        for body in ("", "appDescription =\n"):
+            with self.subTest(body=body):
+                prd = starter_prd.parse_prd(f"```properties\n{body}```", Path("/t/a"))
+                self.assertEqual(prd.app_description, "")
+
 
 class ValidateTest(unittest.TestCase):
     def test_valid_passes(self):
@@ -504,6 +512,27 @@ class GenerateTest(unittest.TestCase):
         props = (self.out / "gradle.properties").read_text()
         self.assertIn("starter.baseUrl=https://com.example.starter.io/Starter/", props)
 
+    def test_app_description_is_written_to_agents_md(self):
+        # User text is kept as is: template tokens and regex escapes are not touched.
+        self.gen(app_description=r"Starter \1 & 모임 앱")
+        text = (self.out / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("\n- 앱: Starter \\1 & 모임 앱\n- 패키지 루트: `io.github.club.devsample`\n", text)
+
+    def test_empty_app_description_keeps_the_placeholder(self):
+        self.gen()
+        text = (self.out / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("\n- 앱: (한 줄 설명을 적는다)\n", text)
+
+    def test_missing_app_description_line_is_a_template_error(self):
+        # Checked without a value too, so a broken template does not wait for a PRD that sets it.
+        agents = self.repo / "template/AGENTS.md"
+        agents.write_text("# AGENTS.md\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "template changed: expected exactly one '- 앱: ' line"):
+            self.gen()
+        agents.unlink()
+        with self.assertRaisesRegex(ValueError, "template changed: AGENTS.md is missing"):
+            self.gen()
+
     def test_prefix_clash_fails_before_writing(self):
         dsp = self.repo / "template/app/src/main/kotlin/com/example/starter/Dsp.kt"
         dsp.write_text(
@@ -733,6 +762,24 @@ class TemplateFilesTest(unittest.TestCase):
                 if not generate._is_text(p) and token.search(p.read_bytes()):
                     found.append(p.relative_to(REPO).as_posix())
         self.assertEqual(found, [])
+
+    def test_agents_md_routes_to_every_architecture_doc(self):
+        text = (REPO / "template/AGENTS.md").read_text(encoding="utf-8")
+        docs = sorted((REPO / "template/docs/architecture").glob("*.md"))
+        self.assertTrue(docs)
+        missing = [d.name for d in docs if f"(docs/architecture/{d.name})" not in text]
+        self.assertEqual(missing, [])
+
+    def test_relative_links_in_template_docs_resolve(self):
+        template = REPO / "template"
+        broken = []
+        for doc in generate._iter_files(template, skip=True):
+            if doc.suffix != ".md":
+                continue
+            for target in re.findall(r"\]\(([^)#\s]+)", doc.read_text(encoding="utf-8")):
+                if "://" not in target and not (doc.parent / target).exists():
+                    broken.append(f"{doc.relative_to(template).as_posix()}: {target}")
+        self.assertEqual(broken, [])
 
     def test_app_name_is_not_formatted(self):
         # formatted="false" lets an appName contain a literal '%'.

@@ -23,8 +23,8 @@ MAX_PACKAGE_NAME_LENGTH = 60
 PLATFORM_ROOTS = frozenset({"java", "javax", "kotlin", "android", "androidx"})
 _BASE_URL_FORBIDDEN = re.compile(r"""[\s"'\\@?#]""")
 KEYS = (
-    "appName", "packageName", "classPrefix", "minSdk", "baseUrl", "navigation", "ci",
-    "outputDir",
+    "appName", "appDescription", "packageName", "classPrefix", "minSdk", "baseUrl",
+    "navigation", "ci", "outputDir",
 )
 _CLASS_PREFIX_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 _MIN_SDK_RE = re.compile(r"^[0-9]+$")
@@ -62,6 +62,8 @@ class Prd:
     output_dir: Path
     # Raw `classPrefix` value; empty means "derive from packageName".
     class_prefix: str = ""
+    # One-line app summary for the generated AGENTS.md; empty keeps the template placeholder.
+    app_description: str = ""
 
 
 def class_prefix(package_name: str) -> str:
@@ -123,6 +125,7 @@ def parse_prd(text: str, base_dir: Path) -> Prd:
         ci=ci,
         output_dir=output_dir,
         class_prefix=props.get("classPrefix", ""),
+        app_description=props.get("appDescription", ""),
     )
 
 

@@ -49,7 +49,7 @@ private fun Project.checkModuleRules() {
             )
         }
     }
-    throw GradleException(message.joinToString("\n") + "\nSee the dependency table in AGENTS.md §2.")
+    throw GradleException(message.joinToString("\n") + "\nSee the dependency table in docs/architecture/module-structure.md.")
 }
 
 private fun ProjectDependency.requestsTestFixtures() = requestedCapabilities.any { ModuleRules.isTestFixturesCapability(it.name) }
