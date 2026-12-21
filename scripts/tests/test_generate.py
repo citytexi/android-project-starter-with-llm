@@ -607,7 +607,7 @@ class GenerateTest(unittest.TestCase):
                 ["git", "add", "-A"],
                 ["git", "update-index", "--chmod=+x", "gradlew"],
                 ["git", "-c", "commit.gpgsign=false", "commit", "--no-verify",
-                 "-m", "chore: initial project from android-project-starter"],
+                 "-m", "chore: android-project-starter로 프로젝트 생성"],
             ],
         )
         for c in run.call_args_list:
@@ -1003,7 +1003,7 @@ class ExistingRepoTest(unittest.TestCase):
         self.assertEqual(self.git("branch", "--show-current").strip(), generate.WORK_BRANCH)
         self.assertEqual(self.git("log", "--format=%s", "develop").splitlines(), ["Initial commit"])
         log = self.git("log", "--format=%s").splitlines()
-        self.assertEqual(log, ["chore: add Android project from android-project-starter",
+        self.assertEqual(log, ["chore: android-project-starter로 Android 프로젝트 추가",
                                "Initial commit"])
         self.assertEqual(self.git("status", "--porcelain"), "")
 

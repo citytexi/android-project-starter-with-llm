@@ -46,6 +46,7 @@ def compare_structure(project: Path, template: Path) -> list[str]:
             msgs.append(f"module not in template: {m}")
         for m in sorted(settings["template"] - settings["project"]):
             msgs.append(f"module missing from project: {m}")
+    # Compared byte for byte, so the template catalog must hold no package name or class prefix.
     cat = Path("gradle") / "libs.versions.toml"
     p, t = _read(project / cat), _read(template / cat)
     if p is None:

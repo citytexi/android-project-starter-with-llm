@@ -1,8 +1,4 @@
 # Version catalog shared by every module and by build-logic.
-# Keep this file free of package names and class-prefix tokens: scripts/verify.py
-# compares it byte for byte between template/ and the generated project.
-# Baseline versions follow mash-up-kr/TEAMYG-Android (develop), which runs the
-# same stack on AGP 9 with built-in Kotlin.
 
 [versions]
 # Project settings. minSdk is not here: it comes from `starter.minSdk` in gradle.properties.
@@ -42,7 +38,7 @@ datastore = "1.2.1"
 
 # Navigation
 navigation2 = "2.10.2"
-# Same as TEAMYG: 1.2.0-alpha07 is the version proven there with lifecycle 2.11.0.
+# Alpha on purpose: 1.2.0-alpha07 is proven with lifecycle 2.11.0. Check both when bumping either.
 navigation3 = "1.2.0-alpha07"
 
 # Java

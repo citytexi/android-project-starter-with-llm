@@ -22,7 +22,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             StarterTheme {
-                // Provided by the navigation variant (variants/navigation/<nav>/app/...).
                 StarterNavHost()
             }
         }

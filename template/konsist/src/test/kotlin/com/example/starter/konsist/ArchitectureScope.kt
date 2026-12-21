@@ -3,7 +3,7 @@ package com.example.starter.konsist
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 
-/** Base package of the project. scripts/generate.py rewrites it with the rest of the sources. */
+/** Base package of the project. */
 private const val BASE_PACKAGE = "com.example.starter"
 
 /** Source sets that ship in the app: main plus the build-type source sets. */

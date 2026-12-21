@@ -523,8 +523,8 @@ def _sort_imports_in_tree(root: Path) -> None:
 
 
 _COMMIT_MESSAGES = {
-    "init": "chore: initial project from android-project-starter",
-    "merge": "chore: add Android project from android-project-starter",
+    "init": "chore: android-project-starter로 프로젝트 생성",
+    "merge": "chore: android-project-starter로 Android 프로젝트 추가",
 }
 GIT_INIT_HINT = (
     'git init -b main && git add -A && git update-index --chmod=+x gradlew && '

@@ -7,9 +7,8 @@ android {
     namespace = "com.example.starter.feature.sample"
 }
 
-// Navigation libraries come from :core:navigation as `api`. Its build file is shipped by
-// the navigation variant (variants/navigation/<nav>/core/navigation/build.gradle.kts), so
-// this file stays the same for every variant.
+// Navigation libraries come from :core:navigation as `api`, so this file stays the same for
+// every navigation library.
 dependencies {
     testImplementation(project(":core:testing:jvm"))
     // FakeSampleRepository: tests run the real use cases on a fake repository instead of mocks.

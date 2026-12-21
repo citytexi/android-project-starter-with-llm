@@ -37,7 +37,7 @@ Gradle `build-logic`의 `ModuleRules`가 모든 모듈의 프로젝트 의존을
 | `app-preview` | `core:designsystem`, `core:ui`, `core:navigation`, `core:common` |
 | `konsist` | 없음 |
 
-`feature:*` → `core:common`은 설계 문서의 목록에는 없지만 허용한다. `domain`이 `core:common`을 `api`로 노출하고, ViewModel이 dispatcher qualifier를 주입받을 수 있어야 하기 때문이다.
+`feature:*` → `core:common`은 허용한다. `domain`이 `core:common`을 `api`로 노출하고, ViewModel이 dispatcher qualifier를 주입받을 수 있어야 하기 때문이다.
 
 Konsist(`konsist/src/test`)가 import도 검사한다.
 
