@@ -9,7 +9,8 @@ android {
     defaultConfig {
         applicationId = "com.example.starter"
         // Boots instrumented tests with HiltTestApplication.
-        testInstrumentationRunner = "com.example.starter.core.testing.android.StarterTestRunner"
+        testInstrumentationRunner =
+            "com.example.starter.core.testing.android.StarterTestRunner"
     }
 }
 

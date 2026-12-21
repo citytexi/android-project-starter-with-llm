@@ -202,6 +202,47 @@ class ValidateTest(unittest.TestCase):
                 self.assertIn("Starter", errs[0])
         self.assertEqual(starter_prd.validate(make_prd(package_name="io.club.mystarter")), [])
 
+    def test_validate_class_prefix_length(self):
+        limit = starter_prd.MAX_CLASS_PREFIX_LENGTH
+        self.assertEqual(starter_prd.validate(make_prd(class_prefix="M" * limit)), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(class_prefix="M" * (limit + 1))),
+            [
+                f"classPrefix '{'M' * (limit + 1)}' is too long: use at most {limit} characters "
+                "(template lines must fit ktlint/detekt max_line_length 140)"
+            ],
+        )
+
+    def test_validate_derived_class_prefix_length(self):
+        limit = starter_prd.MAX_CLASS_PREFIX_LENGTH
+        ok = "m" * limit
+        long = "m" * (limit + 1)
+        self.assertEqual(starter_prd.validate(make_prd(package_name=f"io.club.{ok}")), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=f"io.club.{long}")),
+            [
+                f"packageName last segment '{long}' gives class prefix '{long.capitalize()}', "
+                f"which is longer than {limit} characters: shorten it or set a shorter classPrefix"
+            ],
+        )
+        # A short classPrefix lifts the derived-prefix limit.
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=f"io.club.{long}", class_prefix="Moim")), []
+        )
+
+    def test_validate_package_name_length(self):
+        limit = starter_prd.MAX_PACKAGE_NAME_LENGTH
+        ok = "io.club." + "a" * (limit - len("io.club."))
+        long = ok + "b"
+        self.assertEqual(starter_prd.validate(make_prd(package_name=ok, class_prefix="Moim")), [])
+        self.assertEqual(
+            starter_prd.validate(make_prd(package_name=long, class_prefix="Moim")),
+            [
+                f"packageName '{long}' is too long: use at most {limit} characters "
+                "(template lines must fit ktlint/detekt max_line_length 140)"
+            ],
+        )
+
     def test_validate_rejects_platform_first_segment(self):
         for first in ("java", "javax", "kotlin", "android", "androidx"):
             with self.subTest(first=first):
@@ -261,6 +302,26 @@ class HelpersTest(unittest.TestCase):
             (root / "x.bin").write_bytes(b"\0Starter")
             (root / "y.dat").write_bytes(b"\xff\xfeStarter")
             self.assertEqual(generate.find_leftovers(root), ["gradlew:2"])
+
+    def test_template_has_no_prefix_the_generator_cannot_rename(self):
+        # The generator renames `Starter` only at a word start (\bStarter). A name like
+        # `LightStarterColors` would reach generated apps unrenamed, and the leftover check would miss
+        # it. Gradle task names (testStarter, verifyStarter) are kept on purpose, like lowercase
+        # `starter` (plugin ids, gradle properties), which the generator never renames.
+        mid_word = re.compile(r"[A-Za-z0-9_]Starter")
+        allowed = {"testStarter", "verifyStarter"}
+        hits = []
+        for root in (REPO / "template", REPO / "variants"):
+            for path in root.rglob("*"):
+                if not path.is_file() or set(path.parts) & generate.SKIP_NAMES:
+                    continue
+                if path.suffix not in generate.TEXT_EXTENSIONS:
+                    continue
+                for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    for word in re.findall(r"\w+", line):
+                        if mid_word.search(word) and word not in allowed:
+                            hits.append(f"{path.relative_to(REPO)}:{n}: {word}")
+        self.assertEqual(hits, [])
 
     def test_find_prefix_clashes_on_real_template(self):
         roots = [REPO / "template", REPO / "variants/navigation/nav3"]
@@ -641,6 +702,28 @@ class GenerateTest(unittest.TestCase):
 
 
 class TemplateFilesTest(unittest.TestCase):
+    def test_kotlin_lines_fit_max_line_length_with_longest_allowed_names(self):
+        # ktlint and detekt in generated projects cap lines at 140, comments and KDoc included;
+        # package and import lines are exempt. starter_prd caps the class prefix and package name
+        # so that every template line still fits after the generator renames them.
+        max_length = 140
+        package = "p" * starter_prd.MAX_PACKAGE_NAME_LENGTH
+        prefix = "P" * starter_prd.MAX_CLASS_PREFIX_LENGTH
+        too_long = []
+        for root in (REPO / "template", REPO / "variants"):
+            for path in generate._iter_files(root, skip=True):
+                if path.suffix not in (".kt", ".kts"):
+                    continue
+                for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if line.lstrip().startswith(("package ", "import ")):
+                        continue
+                    new = line.replace(generate.OLD_PACKAGE, package)
+                    new = new.replace("com/example/starter", package)
+                    new = generate._PREFIX_RE.sub(prefix, new)
+                    if len(new) > max_length:
+                        too_long.append(f"{path.relative_to(REPO).as_posix()}:{n} ({len(new)})")
+        self.assertEqual(too_long, [])
+
     def test_files_not_rewritten_contain_no_tokens(self):
         # generate.py rewrites only TEXT_EXTENSIONS; anything else must be token-free.
         token = re.compile(rb"com\.example\.starter|com/example/starter|\bStarter")
@@ -655,6 +738,64 @@ class TemplateFilesTest(unittest.TestCase):
         # formatted="false" lets an appName contain a literal '%'.
         text = (REPO / "template/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
         self.assertIn('<string name="app_name" formatted="false">', text)
+
+
+class RealNavVariantTest(unittest.TestCase):
+    """Generates the real template once per navigation variant and checks which variant files land."""
+
+    NAVS = ("nav2", "nav3")
+    PREVIEW_NAV = "app-preview/src/main/kotlin/io/github/club/devsample/preview/navigation"
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.out = {}
+        for nav in cls.NAVS:
+            prd = make_prd(navigation=nav, output_dir=Path(cls._tmp.name) / nav)
+            cls.out[nav] = generate.generate(prd, REPO, False, git=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    @staticmethod
+    def generated_paths(root: Path) -> set[str]:
+        """Paths of root's files as make_prd() renames them in the output."""
+        paths = set()
+        for p in generate._iter_files(root, skip=True):
+            rel = p.relative_to(root).as_posix().replace("com/example/starter", "io/github/club/devsample")
+            paths.add("/".join(re.sub(r"\bStarter", "Devsample", part) for part in rel.split("/")))
+        return paths
+
+    def test_each_variant_brings_its_own_files_and_none_of_the_other(self):
+        template = self.generated_paths(REPO / "template")
+        variant = {nav: self.generated_paths(REPO / "variants/navigation" / nav) for nav in self.NAVS}
+        for nav in self.NAVS:
+            other = next(n for n in self.NAVS if n != nav)
+            with self.subTest(nav=nav):
+                out = self.out[nav]
+                self.assertEqual(sorted(p for p in variant[nav] if not (out / p).is_file()), [])
+                only_other = variant[other] - variant[nav] - template
+                self.assertTrue(only_other)
+                self.assertEqual(sorted(p for p in only_other if (out / p).exists()), [])
+
+    def test_app_preview_navigation_package_has_exactly_the_variant_host(self):
+        want = {
+            "nav2": ["PreviewDetailRoute.kt", "PreviewHomeRoute.kt", "PreviewNavHost.kt"],
+            "nav3": ["PreviewDetailKey.kt", "PreviewHomeKey.kt", "PreviewNavHost.kt"],
+        }
+        for nav in self.NAVS:
+            with self.subTest(nav=nav):
+                files = sorted(p.name for p in (self.out[nav] / self.PREVIEW_NAV).iterdir())
+                self.assertEqual(files, want[nav])
+
+    def test_nav2_output_never_imports_navigation3(self):
+        hits = [
+            p.relative_to(self.out["nav2"]).as_posix()
+            for p in generate._iter_files(self.out["nav2"], skip=True)
+            if p.suffix in (".kt", ".kts") and "androidx.navigation3" in p.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(hits, [])
 
 
 class CliTest(unittest.TestCase):

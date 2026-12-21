@@ -41,7 +41,7 @@ PRD에서는 첫 번째 ```` ```properties ```` 블록만 읽습니다(`key = va
 - `appName`은 필수입니다. `minSdk`는 23 이상 36 이하입니다. `baseUrl`은 호스트가 있는 `https://` 주소이고 `/`로 끝나야 하며 ASCII 문자만 쓰고 공백, 따옴표(`"`, `'`), 역슬래시(`\`), `@`, `?`, `#`을 넣을 수 없습니다. 포트를 쓰면 올바른 숫자여야 합니다.
 - `ci`는 `build-debug`, `build-release`, `test`, `ui-diff`를 쉼표로 적습니다. 비우면 `.github/`가 생기지 않습니다.
 - `outputDir`을 생략하면 PRD 파일이 있는 디렉터리 기준 `../<패키지명 마지막 세그먼트>`에 생성합니다. `~`는 홈 디렉터리로 바뀝니다.
-- `classPrefix`는 보통 비워 둡니다. 비우면 패키지명 마지막 세그먼트로 만듭니다(`moim` → `Moim`, `clubmoim` → `Clubmoim`). 스스로 채우지 않고, 3단계가 접두사 충돌(`class prefix '<Prefix>' clashes ...`)을 보고했을 때만 사용자에게 값을 물어 채웁니다.
+- `classPrefix`는 보통 비워 둡니다. 비우면 패키지명 마지막 세그먼트로 만듭니다(`moim` → `Moim`, `clubmoim` → `Clubmoim`). 스스로 채우지 않고, 3단계가 접두사 충돌(`class prefix '<Prefix>' clashes ...`)이나 길이 초과(`... longer than 20 characters ...`)를 보고했을 때만 사용자에게 값을 물어 채웁니다. 접두사는 20자 이하, `packageName`은 60자 이하여야 합니다. 더 길면 생성물의 줄이 ktlint/detekt 줄 길이 140을 넘습니다.
 
 ### 2. `packageName`이 비어 있으면 사용자에게 고르게 한다
 
@@ -58,6 +58,7 @@ PRD에서는 첫 번째 ```` ```properties ```` 블록만 읽습니다(`key = va
    - `com.example.*`로 시작하지 않음 (Play 스토어가 거부함)
    - 첫 세그먼트가 `java`, `javax`, `kotlin`, `android`, `androidx`가 아님 (플랫폼 패키지와 겹침)
    - 마지막 세그먼트가 `starter`로 시작하지 않음 (`starter`, `starterkit`, `starterapp` 등). 클래스 접두사가 `Starter...`가 되어 템플릿 토큰으로 오인됩니다. 사용자가 그런 이름을 원하면 `classPrefix`를 함께 정해야 합니다.
+   - 전체 60자 이하, 마지막 세그먼트 20자 이하 (클래스 접두사가 마지막 세그먼트로 만들어지고, 더 길면 생성물의 줄이 ktlint/detekt 줄 길이 140을 넘음)
    - 후보를 제안할 때 `classPrefix`는 함께 제안하지 않습니다. 접두사 충돌은 3단계에서 스크립트가 알려주고, 그때만 정합니다.
 3. 사용자가 후보 중 하나를 고르거나 직접 입력할 때까지 **기다립니다.** 답이 오기 전에는 3단계로 넘어가지 않습니다.
 4. 정해진 값을 PRD 파일의 `packageName = ` 뒤에 써 넣습니다. 그다음 3단계로 진행합니다.
@@ -115,7 +116,7 @@ python3 scripts/verify.py <outputDir>
 
 - 생성된 프로젝트의 경로
 - 선택된 옵션: `navigation`(nav2/nav3)과 `ci`(생성된 workflow 목록, 없으면 없음), `classPrefix`(PRD에 적었거나 패키지명에서 만들어진 값)
-- 생성된 모듈 목록(`settings.gradle.kts`의 `include(...)` 기준: `app`, `core:*`, `data`, `domain`, `feature:sample`, `konsist`)
+- 생성된 모듈 목록(`settings.gradle.kts`의 `include(...)` 기준: `app`, `app-preview`, `core:*`, `data`, `domain`, `feature:sample`, `konsist`)
 - 다음에 할 일
   1. Android Studio에서 생성된 프로젝트를 엽니다.
   2. 생성된 프로젝트의 `AGENTS.md`를 읽습니다(이후 작업 지침).
@@ -154,6 +155,8 @@ python3 scripts/verify.py <outputDir>
 - `error: appName is required`
 - `error: packageName must not start with '<seg>' (reserved: android, androidx, java, javax, kotlin)`
 - `error: packageName last segment '<seg>' gives class prefix '<Prefix>', which must not start with 'Starter' (template token): change packageName or set classPrefix`
+- `error: packageName last segment '<seg>' gives class prefix '<Prefix>', which is longer than 20 characters: shorten it or set a shorter classPrefix`: 마지막 세그먼트를 줄일지, `appName`을 바탕으로 20자 이하 PascalCase `classPrefix`(예: `Moim`)를 정할지 사용자에게 묻습니다.
+- `error: packageName '<name>' is too long: use at most 60 characters (template lines must fit ktlint/detekt max_line_length 140)`
 - `error: minSdk must be between 23 and 36 (got <n>)`
 - `error: baseUrl must be an https:// URL with a host (and a valid port, if any) that ends with '/' and has only ASCII characters, no spaces, quotes, backslashes, '@', '?' or '#' (Retrofit requirement)`
 - `error: PRD line <n>: unknown key '<key>' (allowed: appName, packageName, classPrefix, minSdk, baseUrl, navigation, ci, outputDir)`: 오타일 가능성이 큽니다(`appname` 등). 어느 키를 뜻했는지 사용자에게 묻습니다.
@@ -163,6 +166,7 @@ python3 scripts/verify.py <outputDir>
 - `error: packageName segment '<seg>' is invalid: use only lowercase letters and digits, starting with a letter (no '_': ktlint and detekt reject it)`
 - `error: classPrefix '<값>' is invalid: use PascalCase ASCII letters and digits, starting with an uppercase letter (e.g. Moim)`
 - `error: classPrefix '<값>' must not start with 'Starter' (template token)`
+- `error: classPrefix '<값>' is too long: use at most 20 characters (template lines must fit ktlint/detekt max_line_length 140)`
 - `error: class prefix '<Prefix>' clashes with imported names; set classPrefix in the PRD to another PascalCase name (e.g. the app name):` 뒤에 `<파일>: import <경로> clashes with <이름> (from Starter<X>)` 목록: 패키지명 마지막 세그먼트로 만든 접두사가 라이브러리 이름과 겹친 것입니다(예: `coroutine` → `CoroutineDispatcher`). 출력 디렉터리는 건드리지 않은 상태입니다. `appName`을 바탕으로 PascalCase 접두사 후보(예: `Moim`)를 제안하고, 사용자가 고른 값을 PRD의 `classPrefix = ` 뒤에 써 넣은 뒤 3단계를 다시 실행합니다.
 - `error: template changed: ...`: 사용자 입력 문제가 아니라 템플릿 버그입니다(`strings.xml`의 `app_name`이나 `gradle.properties`의 `starter.minSdk=`/`starter.baseUrl=` 줄이 정확히 하나가 아님). 종료 코드는 2지만 PRD를 고치지 말고 종료 코드 3처럼 멈춰서 보고합니다.
 - `error: output directory is not empty: <경로> (it was created by generate.py: use --overwrite to replace it)`
