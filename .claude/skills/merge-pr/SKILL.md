@@ -35,8 +35,37 @@ gh pr checks <PR> --watch
 
 머지 방식은 `git-flow`의 `Branch table`을 따른다.
 
+작업 브랜치(`<type>/*`)는 PR 본문의 의도, 배경, 버린 안으로 커밋 본문을 만들어 squash로 머지한다. 본문을 넘기지 않으면 저장소 설정이 작업 커밋 메시지를 모두 이어 붙여 PR 단위의 의도가 흩어진다.
+
 ```bash
-gh pr merge <PR> --squash   # <type>/* 작업 브랜치
+f=<scratch>/squash-body.md
+gh pr view <PR> --json body --jq .body | tr -d '\r' > "$f.pr"
+gh pr view <PR> --json commits --jq '.commits[].messageBody' | tr -d '\r' > "$f.commits"
+{
+  grep -E '^(의도|배경|버린 안): *[^ ]' "$f.pr"
+  echo
+  cat "$f.pr" "$f.commits" | grep -E '^(Refs|Closes) #[0-9]' | sort -u
+  echo
+  grep -i '^co-authored-by:' "$f.commits" | sort -fu
+} > "$f"
+cat "$f"
+```
+
+출력에서 아래를 확인한다.
+
+- `의도:` 줄이 있어야 한다. 없으면 머지하지 않고, 작업 커밋의 `의도:`와 이슈에서 PR 단위의 의도를 정리해 PR 본문을 먼저 고친다. 거기서도 확인되지 않으면 지어내지 않고 사용자에게 묻는다.
+- 작성 규칙은 `git-flow`의 `Message format`을 따른다.
+- `Refs`·`Closes` 줄과 `Co-authored-by` 줄이 PR 본문, 작업 커밋과 같은지 본다. 빠지면 이슈 연결과 공동 작성자 기록이 사라진다.
+
+확인한 뒤 머지한다.
+
+```bash
+gh pr merge <PR> --squash --body-file <scratch>/squash-body.md
+```
+
+release·hotfix·백머지는 본문 없이 merge commit으로 머지한다.
+
+```bash
 gh pr merge <PR> --merge    # release/*, hotfix/*, chore/back-merge-*
 ```
 
@@ -200,6 +229,7 @@ gh issue create -R citytexi/android-project-starter-with-llm --label "기능" \
 |---|---|
 | CI가 끝나기 전에 머지 | `gh pr checks --watch`가 끝나고 모두 통과한 뒤 머지한다. |
 | 작업 PR을 `--merge`로, release PR을 `--squash`로 머지 | `git-flow` `Branch table`의 머지 방식을 따른다. |
+| 작업 PR을 `--body-file` 없이 squash | 작업 커밋 메시지가 모두 이어 붙는다. 2단계대로 PR 본문의 의도, 배경, 버린 안을 넣는다. |
 | release 머지 뒤 태그를 손으로 만듦 | `release.yml`이 만든다. `gh release view <tag>`로 확인만 한다. |
 | 상위·선행 관계를 본문 텍스트에서만 찾음 | GitHub 링크(`parent`, `blocking`)를 먼저 본다. 텍스트는 링크가 없는 기존 이슈(#7~#32)용이다. |
 | 상위 이슈 코멘트를 "링크가 진행도를 보여 준다"며 건너뜀 | 진행도 막대는 완료 조건을 보여 주지 않는다. 형식 B를 단다. |
