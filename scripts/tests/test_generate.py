@@ -781,6 +781,13 @@ class TemplateFilesTest(unittest.TestCase):
                     broken.append(f"{doc.relative_to(template).as_posix()}: {target}")
         self.assertEqual(broken, [])
 
+    def test_docs_index_links_every_architecture_doc(self):
+        docs = REPO / "template/docs"
+        links = re.findall(r"\]\(([^)#\s]+)", (docs / "index.md").read_text(encoding="utf-8"))
+        expected = [p.relative_to(docs).as_posix() for p in sorted((docs / "architecture").glob("*.md"))]
+        self.assertTrue(expected)
+        self.assertEqual([doc for doc in expected if doc not in links], [])
+
     def test_app_name_is_not_formatted(self):
         # formatted="false" lets an appName contain a literal '%'.
         text = (REPO / "template/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
