@@ -4,23 +4,11 @@
  * Every configuration is checked except test configurations ([isTestConfiguration]), which is
  * how `:core:testing:*` stays usable from anywhere in tests.
  *
- * - `:app` may depend on anything.
- * - `:feature:*` may depend on `:domain`, `:core:designsystem`, `:core:ui`, `:core:navigation`, `:core:common`.
- *   `:core:common` goes beyond the design spec's list on purpose: `:domain` already exposes it as
- *   `api`, and it holds the dispatcher qualifiers a ViewModel may inject.
- * - `:app-preview` (debug-only design-system preview app) may depend on the UI cores and
- *   `:core:common`, nothing else.
- * - `:domain` may depend on `:core:common`.
- * - `:data` may depend on `:domain`, `:core:network`, `:core:database`, `:core:datastore`, `:core:common`.
- * - `:core:designsystem`, `:core:ui`, `:core:navigation` (UI cores) may depend only on each other
- *   and on `:core:common`, except that `:core:ui` must not depend on `:core:designsystem`:
- *   `:core:ui` sits below the design system so the design system can use its utilities.
- * - Other `:core:*` modules may depend on other `:core:*` modules. `:core:testing:*` is test-only,
- *   so only other `:core:testing:*` modules may use it from main configurations.
- * - `:konsist` depends on nothing (it reads source paths).
- * - Anything else is denied.
- * - Test fixtures (`testFixtures(project(...))`) may only be requested from test configurations,
- *   whatever the module table says, because fixtures must not ship in a main classpath.
+ * The allowed dependencies and the reasons are in `docs/architecture/module-structure.md`.
+ * Change that table together with this code. Anything not listed is denied.
+ *
+ * Test fixtures (`testFixtures(project(...))`) may only be requested from test configurations,
+ * whatever the table says, because fixtures must not ship in a main classpath.
  */
 object ModuleRules {
     private val FEATURE_ALLOWED = setOf(

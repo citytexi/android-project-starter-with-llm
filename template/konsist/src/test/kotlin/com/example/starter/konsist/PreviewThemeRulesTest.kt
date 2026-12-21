@@ -119,8 +119,8 @@ class PreviewThemeRulesTest {
     private companion object {
         const val TOOLING_PACKAGE = "androidx.compose.ui.tooling.preview"
 
-        // Kept as standalone strings: scripts/generate.py renames the prefix only at a word start,
-        // so it would miss the name inside a pattern like `\b<Prefix>Theme`.
+        // Kept as standalone strings: a rename of the class prefix that matches only at a word start
+        // would miss the name inside a pattern like `\b<Prefix>Theme`.
         const val THEME = "StarterTheme"
         const val PREVIEW_THEME = "StarterPreviewTheme"
         val PREVIEW_THEME_CALL = Regex("""\b$PREVIEW_THEME\s*[({]""")

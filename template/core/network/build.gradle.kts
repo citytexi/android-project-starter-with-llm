@@ -10,7 +10,7 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        // `starter.baseUrl` in gradle.properties, written by scripts/generate.py from the PRD.
+        // `starter.baseUrl` in gradle.properties.
         buildConfigField("String", "BASE_URL", "\"${providers.gradleProperty("starter.baseUrl").get()}\"")
     }
 }

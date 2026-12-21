@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Raw color ramps. Neutral placeholders: replace them with the app's brand palette.
- * Screens never read these: they read the role tokens in [StarterColors] through `StarterTheme.color`.
+ * Screens never read these: they read the role tokens in [StarterColors] through `StarterTheme.colors`.
  */
 internal object Palette {
     val white = Color(0xFFFFFFFF)

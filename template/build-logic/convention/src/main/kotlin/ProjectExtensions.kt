@@ -9,7 +9,7 @@ import org.gradle.kotlin.dsl.getByType
 internal val Project.libs: LibrariesForLibs
     get() = extensions.findByType<LibrariesForLibs>() ?: rootProject.extensions.getByType<LibrariesForLibs>()
 
-/** `starter.minSdk` from gradle.properties. `scripts/generate.py` rewrites it from the PRD. */
+/** `starter.minSdk` from gradle.properties. */
 internal val Project.starterMinSdk: Int
     get() = providers.gradleProperty("starter.minSdk").get().toInt()
 

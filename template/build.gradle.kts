@@ -17,7 +17,7 @@ plugins {
 }
 
 // Fast checks for every module: unit tests, instrumented-test compile, Konsist, detekt and
-// ktlint. No release build and no screenshot recording. The `test` CI workflow runs this.
+// ktlint. No release build and no screenshot recording.
 val testStarter by tasks.registering {
     group = "verification"
     description = "Runs unit tests, compiles instrumented tests and lints every module."
@@ -26,7 +26,7 @@ val testStarter by tasks.registering {
     dependsOn(tasks.named("ktlintCheck"))
 }
 
-// The single gate that scripts/verify.py and AGENTS.md call: testStarter plus builds and screenshots.
+// The completion gate: testStarter plus builds and screenshots.
 val verifyStarter by tasks.registering {
     group = "verification"
     description = "Builds, tests, lints and renders screenshots for every module."

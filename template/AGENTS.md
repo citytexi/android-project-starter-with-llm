@@ -20,6 +20,19 @@ LLM 도구(Claude Code, Cursor, Codex)와 팀원이 이 프로젝트에서 지�
 | 디자인 토큰, 공용 컴포넌트 | [`docs/architecture/design-system.md`](docs/architecture/design-system.md), [`docs/architecture/preview.md`](docs/architecture/preview.md) |
 | `@Preview`, 스크린샷, 카탈로그 앱(`:app-preview`) | [`docs/architecture/preview.md`](docs/architecture/preview.md) |
 | 빌드 스크립트, 검증 task, release 서명, 배포 준비 | [`docs/architecture/build-and-release.md`](docs/architecture/build-and-release.md) |
+| Kotlin 주석·KDoc 작성, 구현·리뷰를 서브에이전트에 맡기기 | [`docs/code-conventions.md`](docs/code-conventions.md) |
+| `docs/` 문서 추가·수정, 기능 상태·미해결 질문 확인 | [`docs/index.md`](docs/index.md) |
+
+## 언어
+
+- 문서, 이슈, PR 본문: 한국어
+- 코드(식별자, 파일 이름, 주석, KDoc), PR 제목: 영어. 화면에 보이는 문구는 해당하지 않는다.
+- 커밋 메시지: `type: 한국어 설명` (예: `docs: 로그인 흐름 문서 추가`)
+
+## 문서
+
+- `docs/`에는 코드로 재현할 수 없는 것만 쓴다: 결정과 그 이유, 함정, 미해결 질문. 코드에서 바로 읽히는 사실은 쓰지 않는다.
+- 어느 문서에 쓸지는 [`docs/index.md`](docs/index.md)에서 찾는다.
 
 ## 검증
 
