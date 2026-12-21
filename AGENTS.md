@@ -29,12 +29,13 @@ PRD 경로는 사용자가 알려준 파일이고, 없으면 `PRD.md`입니다. 
 방금 복사한 PRD의 값은 템플릿 예시일 뿐이므로 그대로 쓰지 않습니다. 한 번의 질문으로 다음 값을 사용자에게 확인받습니다. 사용자가 "기본값"이라고 하면 그대로 둡니다.
 
 - `appName`: 예시 값 `My App`은 반드시 실제 앱 이름으로 바꿉니다.
+- `appDescription`: 선택. 앱을 설명하는 한 줄입니다. 생성물 `AGENTS.md`의 `앱:` 줄에 들어갑니다. 모르면 비워 두고, 스스로 지어내지 않습니다. 값을 쓸 때는 템플릿의 `# appDescription = ...` 줄에서 `#`을 지우고 값을 바꿉니다.
 - `baseUrl`: `https://api.example.com/`은 예시 주소입니다. 실제 주소를 모르면 그대로 둬도 되고, 나중에 생성물의 `gradle.properties`에서 바꿀 수 있다고 알려 줍니다.
 - `navigation`(`nav2`/`nav3`), `ci`(없음 또는 목록), `minSdk`(기본 26)
 - `outputDir`: 생략하면 `../<패키지명 마지막 세그먼트>`입니다. GitHub에서 만들어 clone한 레포에 생성하려면 그 경로를 받습니다(3단계 참고). 값을 쓸 때는 템플릿의 `# outputDir = ...` 줄에서 `#`을 지우고 값을 바꿉니다(새 줄을 추가하지 않습니다).
 - `packageName`은 여기서 묻지 않고 2단계에서 정합니다.
 
-PRD에서는 첫 번째 ```` ```properties ```` 블록만 읽습니다(`key = value`, `#`으로 시작하는 줄은 주석). 줄 끝 `#` 주석은 지원하지 않습니다(값의 일부로 읽음). 키는 `appName`, `packageName`, `classPrefix`(선택), `minSdk`(23~36, 기본 26), `baseUrl`, `navigation`(`nav2`/`nav3`, 기본 `nav3`), `ci`, `outputDir`입니다. 이 밖의 키, 같은 키 두 번, `=`가 없는 줄은 스크립트가 줄 번호와 함께 거부합니다. `PRD.template.md`에 키 설명이 있습니다.
+PRD에서는 첫 번째 ```` ```properties ```` 블록만 읽습니다(`key = value`, `#`으로 시작하는 줄은 주석). 줄 끝 `#` 주석은 지원하지 않습니다(값의 일부로 읽음). 키는 `appName`, `appDescription`(선택), `packageName`, `classPrefix`(선택), `minSdk`(23~36, 기본 26), `baseUrl`, `navigation`(`nav2`/`nav3`, 기본 `nav3`), `ci`, `outputDir`입니다. 이 밖의 키, 같은 키 두 번, `=`가 없는 줄은 스크립트가 줄 번호와 함께 거부합니다. `PRD.template.md`에 키 설명이 있습니다.
 
 - 필수 값이 비었거나 모호하면 추측하지 말고 사용자에게 물어봅니다.
 - 값 검증은 스크립트가 합니다. 직접 판단해서 고치지 말고 스크립트의 오류 메시지를 그대로 전달합니다.
@@ -119,7 +120,7 @@ python3 scripts/verify.py <outputDir>
 - 생성된 모듈 목록(`settings.gradle.kts`의 `include(...)` 기준: `app`, `app-preview`, `core:*`, `data`, `domain`, `feature:sample`, `konsist`)
 - 다음에 할 일
   1. Android Studio에서 생성된 프로젝트를 엽니다.
-  2. 생성된 프로젝트의 `AGENTS.md`를 읽습니다(이후 작업 지침).
+  2. 생성된 프로젝트의 `AGENTS.md`를 읽습니다(이후 작업 지침. 세부 규칙은 거기서 안내하는 `docs/architecture/`에 있습니다). `appDescription`을 비웠다면 `앱:` 줄에 한 줄 설명을 적으면 된다고 알려 줍니다.
   3. 루트 `gradle.properties`의 `starter.baseUrl`을 실제 API 주소로 바꾸고, `@GET("sample/items")` 샘플 경로를 실제 경로로 바꿉니다.
 - 기존 git 저장소에 생성했다면 작업은 `chore/android-project-setup` 브랜치에 있습니다. 사용자가 직접 `git push -u origin chore/android-project-setup`으로 올리고 PR로 병합하면 된다고 알려 줍니다(당신이 push하지 않습니다).
 - 원격 저장소 연결은 사용자가 직접 합니다. 생성물에는 이미 첫 커밋이 있습니다. 예시는 다음과 같습니다.
@@ -159,7 +160,7 @@ python3 scripts/verify.py <outputDir>
 - `error: packageName '<name>' is too long: use at most 60 characters (template lines must fit ktlint/detekt max_line_length 140)`
 - `error: minSdk must be between 23 and 36 (got <n>)`
 - `error: baseUrl must be an https:// URL with a host (and a valid port, if any) that ends with '/' and has only ASCII characters, no spaces, quotes, backslashes, '@', '?' or '#' (Retrofit requirement)`
-- `error: PRD line <n>: unknown key '<key>' (allowed: appName, packageName, classPrefix, minSdk, baseUrl, navigation, ci, outputDir)`: 오타일 가능성이 큽니다(`appname` 등). 어느 키를 뜻했는지 사용자에게 묻습니다.
+- `error: PRD line <n>: unknown key '<key>' (allowed: appName, appDescription, packageName, classPrefix, minSdk, baseUrl, navigation, ci, outputDir)`: 오타일 가능성이 큽니다(`appname` 등). 어느 키를 뜻했는지 사용자에게 묻습니다.
 - `error: PRD line <n>: duplicate key '<key>' (first set on line <m>)`
 - `error: PRD line <n>: expected 'key = value' or a '#' comment: '<줄>'`
 - `error: minSdk must be an integer: '<값>'`
@@ -168,7 +169,7 @@ python3 scripts/verify.py <outputDir>
 - `error: classPrefix '<값>' must not start with 'Starter' (template token)`
 - `error: classPrefix '<값>' is too long: use at most 20 characters (template lines must fit ktlint/detekt max_line_length 140)`
 - `error: class prefix '<Prefix>' clashes with imported names; set classPrefix in the PRD to another PascalCase name (e.g. the app name):` 뒤에 `<파일>: import <경로> clashes with <이름> (from Starter<X>)` 목록: 패키지명 마지막 세그먼트로 만든 접두사가 라이브러리 이름과 겹친 것입니다(예: `coroutine` → `CoroutineDispatcher`). 출력 디렉터리는 건드리지 않은 상태입니다. `appName`을 바탕으로 PascalCase 접두사 후보(예: `Moim`)를 제안하고, 사용자가 고른 값을 PRD의 `classPrefix = ` 뒤에 써 넣은 뒤 3단계를 다시 실행합니다.
-- `error: template changed: ...`: 사용자 입력 문제가 아니라 템플릿 버그입니다(`strings.xml`의 `app_name`이나 `gradle.properties`의 `starter.minSdk=`/`starter.baseUrl=` 줄이 정확히 하나가 아님). 종료 코드는 2지만 PRD를 고치지 말고 종료 코드 3처럼 멈춰서 보고합니다.
+- `error: template changed: ...`: 사용자 입력 문제가 아니라 템플릿 버그입니다(`strings.xml`의 `app_name`이나 `gradle.properties`의 `starter.minSdk=`/`starter.baseUrl=` 줄, `AGENTS.md`의 `- 앱: ` 줄이 정확히 하나가 아님). 종료 코드는 2지만 PRD를 고치지 말고 종료 코드 3처럼 멈춰서 보고합니다.
 - `error: output directory is not empty: <경로> (it was created by generate.py: use --overwrite to replace it)`
 - `error: output directory is not empty and is not the root of a git repository: <경로> (use an empty directory or a clean git clone)`
 - `error: output directory is a git repository with uncommitted or untracked changes: <경로> (commit or stash them first)`

@@ -6,6 +6,7 @@
 ## 키 설명
 
 - `appName`: 앱 표시 이름. 한글, 공백, 특수문자(`%` 포함)를 써도 됩니다(`strings.xml`의 `app_name`).
+- `appDescription`: 선택. 앱을 설명하는 한 줄(예: `동아리 모임 일정을 관리하는 앱`). 생성물 `AGENTS.md`의 `앱:` 줄에 그대로 들어가 LLM이 어떤 앱인지 알게 합니다. 비우면 그 줄에 `(한 줄 설명을 적는다)`가 남습니다.
 - `packageName`: 앱 패키지명(예: `io.github.club.moim`). 소문자로 시작하는 소문자·숫자 세그먼트가 2개 이상이어야 하고(`_`는 lint가 거부하므로 쓸 수 없음), 예약어와 `com.example.*`는 쓸 수 없습니다. 첫 세그먼트로 `java`, `javax`, `kotlin`, `android`, `androidx`를 쓸 수 없고, `classPrefix`를 비워 두면 마지막 세그먼트는 `starter`로 시작할 수 없습니다(`starter`, `starterkit` 등). 전체는 60자 이하이고, `classPrefix`를 비워 두면 마지막 세그먼트는 20자 이하여야 합니다(생성물의 줄 길이 140 제한). `packageName`을 비워 두면 LLM이 앱 이름으로 후보를 제안하고 당신이 고릅니다.
 - `classPrefix`: 선택. 클래스 이름 접두사(`StarterTheme` → `<접두사>Theme`). 비우면 패키지명 마지막 세그먼트로 만듭니다(`moim` → `Moim`). 쓴다면 대문자로 시작하는 영문·숫자(`^[A-Z][A-Za-z0-9]*$`) 20자 이하이고 `Starter`로 시작할 수 없습니다. 바뀐 이름이 같은 파일이 import하는 라이브러리 이름과 겹치면(예: 마지막 세그먼트 `coroutine` → `CoroutineDispatcher`) 생성이 거부되니 이때 다른 접두사(예: `Moim`)를 적습니다.
 - `minSdk`: 최소 SDK. 23 이상 36 이하의 정수(숫자만). 기본값 26.
@@ -18,6 +19,7 @@
 
 ```properties
 appName = My App
+# appDescription = 동아리 모임 일정을 관리하는 앱
 packageName =
 # classPrefix = MyApp
 minSdk = 26

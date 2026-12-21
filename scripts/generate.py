@@ -30,8 +30,10 @@ _LEFTOVER_RE = re.compile(r"com\.example\.starter|\bStarter")
 _APP_NAME_RE = re.compile(r'(<string\s+name="app_name"[^>]*>)(.*?)(</string>)', re.DOTALL)
 _MIN_SDK_LINE_RE = re.compile(r"(?m)^starter\.minSdk=.*$")
 _BASE_URL_LINE_RE = re.compile(r"(?m)^starter\.baseUrl=.*$")
+_APP_DESCRIPTION_LINE_RE = re.compile(r"(?m)^- 앱: [^\r\n]*")
 STRINGS_XML = "app/src/main/res/values/strings.xml"
 GRADLE_PROPERTIES = "gradle.properties"
+AGENTS_MD = "AGENTS.md"
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -369,8 +371,8 @@ def _sub_once(pattern: re.Pattern, repl, text: str, what: str) -> str:
 
 def _apply_prd_values(root: Path, prd: Prd) -> None:
     """Write user values. Runs after the leftover scan: they may contain `Starter`."""
-    strings, props = root / STRINGS_XML, root / GRADLE_PROPERTIES
-    for f in (strings, props):
+    strings, props, agents = root / STRINGS_XML, root / GRADLE_PROPERTIES, root / AGENTS_MD
+    for f in (strings, props, agents):
         if not f.is_file():
             raise TemplateChangedError(f"{f.relative_to(root).as_posix()} is missing")
     esc = escape_android_string(prd.app_name)
@@ -389,6 +391,11 @@ def _apply_prd_values(root: Path, prd: Prd) -> None:
         f"starter.baseUrl= line in {GRADLE_PROPERTIES}",
     )
     _write_text(props, text)
+    _write_text(agents, _sub_once(
+        _APP_DESCRIPTION_LINE_RE,
+        lambda m: f"- 앱: {prd.app_description}" if prd.app_description else m.group(0),
+        _read_text(agents), f"'- 앱: ' line in {AGENTS_MD}",
+    ))
 
 
 _IMPORT_LINE_RE = re.compile(r"^import\s+(\S.*?)\s*$")
